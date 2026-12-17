@@ -43,7 +43,7 @@ public class EventsController : ControllerBase
 
     // Mes événements, brouillons compris
     [HttpGet("mine")]
-    [Authorize(Roles = Policies.OrganizerOrAdmin)]
+    [Authorize(Roles = Policies.EventCreators)]
     public async Task<ActionResult<PagedResult<EventDto>>> GetMine(
         [FromQuery] EventQuery query, CancellationToken cancellationToken)
     {
@@ -60,7 +60,7 @@ public class EventsController : ControllerBase
 
     // Niveau 1 : le rôle suffit
     [HttpPost]
-    [Authorize(Roles = Policies.OrganizerOrAdmin)]
+    [Authorize(Roles = Policies.EventCreators)]
     public async Task<ActionResult<EventDto>> Create(
         SaveEventRequest request, CancellationToken cancellationToken)
     {

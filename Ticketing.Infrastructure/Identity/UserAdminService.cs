@@ -74,18 +74,18 @@ public class UserAdminService : IUserAdminService
 
         var currentRoles = await _userManager.GetRolesAsync(user);
 
+        // SuperAdmin vient uniquement du seed : l'API ne l'attribue ni ne le retire
+        if (request.Role == Roles.SuperAdmin || currentRoles.Contains(Roles.SuperAdmin))
+            throw new DomainException("Le rôle SuperAdmin ne peut pas être modifié par l'API.");
+
+        // Créer ou rétrograder un admin est réservé au super admin
+        var touchesAdmin = request.Role == Roles.Admin || currentRoles.Contains(Roles.Admin);
+        if (touchesAdmin && _currentUser.Role != Roles.SuperAdmin)
+            throw new DomainException("Seul un super admin peut gérer les administrateurs.");
+
         // Même rôle : rien à faire
         if (currentRoles.Count == 1 && currentRoles[0] == request.Role)
             return ToDto(user, request.Role);
-
-        // On relit le nombre d'administrateurs en base : le jeton de l'appelant,
-        // lui, peut dater d'avant sa propre rétrogradation
-        if (currentRoles.Contains(Roles.Admin))
-        {
-            var admins = await _userManager.GetUsersInRoleAsync(Roles.Admin);
-            if (admins.Count <= 1)
-                throw new DomainException("Impossible de retirer le rôle du dernier administrateur.");
-        }
 
         // Retirer l'ancien rôle et ajouter le nouveau : tout ou rien
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);

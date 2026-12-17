@@ -34,8 +34,8 @@ public class AuthService : IAuthService
     {
         // Double sécurité : le validateur filtre déjà, mais le service ne doit pas
         // dépendre de lui pour refuser un rôle Admin ou Staff
-        if (request.Role is not (Roles.Participant or Roles.Organizer))
-            throw new AuthException("Le rôle doit être Participant ou Organizer.", isUnauthorized: false);
+        if (request.Role != Roles.User)
+            throw new AuthException("Le rôle doit être User.", isUnauthorized: false);
 
         var email = request.Email.Trim();
 

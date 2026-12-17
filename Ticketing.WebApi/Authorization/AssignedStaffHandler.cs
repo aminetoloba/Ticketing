@@ -23,7 +23,7 @@ public class AssignedStaffHandler : AuthorizationHandler<AssignedStaffRequiremen
         var user = context.User;
 
         // Un admin peut contrôler n'importe quel événement
-        if (user.IsInRole(Roles.Admin))
+        if (user.IsInRole(Roles.Admin) || user.IsInRole(Roles.SuperAdmin))
         {
             context.Succeed(requirement);
             return;

@@ -10,7 +10,7 @@ namespace Ticketing.WebApi.Controllers;
 
 [ApiController]
 [Route("users")]
-[Authorize(Roles = Roles.Admin)]
+[Authorize(Roles = Roles.Admin + "," + Roles.SuperAdmin)]
 public class UsersController : ControllerBase
 {
     private readonly IUserAdminService _users;
