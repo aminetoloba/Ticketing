@@ -8,10 +8,10 @@ namespace Ticketing.Application.Common;
 
 public static class Roles
 {
-    public const string Participant = "Participant";
-    public const string Organizer = "Organizer";
+    public const string User = "User";
     public const string Staff = "Staff";
     public const string Admin = "Admin";
+    public const string SuperAdmin = "SuperAdmin";
 
-    public static readonly string[] All = { Participant, Organizer, Staff, Admin };
+    public static readonly string[] All = { User, Staff, Admin, SuperAdmin };
 }

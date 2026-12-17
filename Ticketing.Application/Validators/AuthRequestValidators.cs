@@ -24,10 +24,10 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequest>
             .Matches("[a-z]").WithMessage("Le mot de passe doit contenir une minuscule.")
             .Matches("[0-9]").WithMessage("Le mot de passe doit contenir un chiffre.");
 
-        // Jamais Admin ni Staff à l'inscription (voir la note ci-dessous)
+        // À l'inscription : uniquement User
         RuleFor(x => x.Role)
-            .Must(role => role is Roles.Participant or Roles.Organizer)
-            .WithMessage("Le rôle doit être Participant ou Organizer.");
+            .Must(role => role == Roles.User)
+            .WithMessage("Le rôle doit être User.");
     }
 }
 

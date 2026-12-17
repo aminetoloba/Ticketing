@@ -23,15 +23,15 @@ public class EventOwnerHandler : AuthorizationHandler<EventOwnerRequirement>
     {
         var user = context.User;
 
-        // Un admin peut agir sur tous les événements
-        if (user.IsInRole(Roles.Admin))
+        // Admin et super admin peuvent agir sur tous les événements
+        if (user.IsInRole(Roles.Admin) || user.IsInRole(Roles.SuperAdmin))
         {
             context.Succeed(requirement);
             return;
         }
 
-        // Les autres rôles (Participant, Staff) n'ont aucun droit de propriétaire
-        if (!user.IsInRole(Roles.Organizer))
+        // Seul un utilisateur normal peut être propriétaire (pas le Staff)
+        if (!user.IsInRole(Roles.User))
             return;
 
         if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))

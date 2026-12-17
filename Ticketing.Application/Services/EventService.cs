@@ -140,7 +140,8 @@ public class EventService : IEventService
         _currentUser.UserId ?? throw new AuthException("Utilisateur non authentifié.");
 
     private bool CanSeeDraft(Event @event) =>
-        _currentUser.UserId == @event.OrganizerId || _currentUser.Role == Roles.Admin;
+        _currentUser.UserId == @event.OrganizerId
+        || _currentUser.Role is Roles.Admin or Roles.SuperAdmin;
 
     private static PagedResult<EventDto> ToPage(
         IReadOnlyList<Event> items, int total, EventQuery query) =>

@@ -11,7 +11,7 @@ public record RegisterRequest(
     string FullName,
     string Email,
     string Password,
-    string Role = Roles.Participant);
+    string Role = Roles.User);
 
 public record LoginRequest(string Email, string Password);
 
