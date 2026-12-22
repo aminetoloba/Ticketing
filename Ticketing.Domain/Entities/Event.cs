@@ -9,7 +9,7 @@ public class Event : AuditableEntity
     private Event() { }
 
     public static readonly TimeSpan CheckInOpensBefore = TimeSpan.FromHours(3);
-    public static readonly TimeSpan CheckInClosesAfter = TimeSpan.FromHours(3);
+    public static readonly TimeSpan CheckInClosesAfter = TimeSpan.Zero;
     public Guid Id { get; private set; }
     public string Title { get; private set; } = string.Empty;
     public string Description { get; private set; } = string.Empty;
