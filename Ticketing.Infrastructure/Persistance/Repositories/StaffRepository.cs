@@ -37,7 +37,7 @@ public class StaffRepository : IStaffRepository
     public async Task<IReadOnlyList<Event>> GetAssignedEventsAsync(
     Guid staffId, DateTime utcNow, CancellationToken cancellationToken = default)
     {
-        // Le contrôle reste possible jusqu'à 3 heures après la fin de l'événement
+        // Le contrôle s'arrête à la fin de l'événement
         var cutoff = utcNow - Event.CheckInClosesAfter;
 
         return await (from s in _db.StaffAssignments
