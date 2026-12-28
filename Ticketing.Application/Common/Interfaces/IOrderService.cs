@@ -12,4 +12,6 @@ public interface IOrderService
     Task<OrderDto> CreateAsync(CreateOrderRequest request, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<OrderDto>> GetMineAsync(CancellationToken cancellationToken = default);
     Task<OrderDto> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<GuestOrderDto> CreateGuestAsync(GuestCreateOrderRequest request, CancellationToken cancellationToken = default);
+    Task<OrderDto> GetGuestByIdAsync(Guid id, string token, CancellationToken cancellationToken = default);
 }

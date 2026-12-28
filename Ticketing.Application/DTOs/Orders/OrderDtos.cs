@@ -23,3 +23,9 @@ public record OrderDto(
     decimal TotalAmount,
     IReadOnlyList<OrderItemDto> Items
 );
+
+public record GuestCreateOrderRequest(
+    Guid EventId, IReadOnlyList<OrderLineRequest> Lines, string Email, string Phone);
+
+// Le jeton n'est renvoyé qu'une fois, à la création
+public record GuestOrderDto(OrderDto Order, string Token);

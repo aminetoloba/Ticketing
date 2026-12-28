@@ -21,4 +21,8 @@ public interface ITicketRepository
     Task<bool> AnyUsedForEventAsync(Guid eventId, CancellationToken cancellationToken = default);
     // Lève ConcurrencyConflictException si le billet a changé entre-temps
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<TicketDto>> GetByOrderAsync(Guid orderId, CancellationToken cancellationToken = default);
+
+    // Null si le billet n'existe pas OU n'appartient pas à cette commande
+    Task<Ticket?> GetInOrderAsync(Guid ticketId, Guid orderId, CancellationToken cancellationToken = default);
 }

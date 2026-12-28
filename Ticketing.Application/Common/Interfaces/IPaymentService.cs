@@ -11,4 +11,6 @@ public interface IPaymentService
 {
     Task<OrderDto> PayOrderAsync(
         Guid orderId, PayOrderRequest request, CancellationToken cancellationToken = default);
+    Task<OrderDto> PayGuestOrderAsync(
+        Guid orderId, string token, PayOrderRequest request, CancellationToken cancellationToken = default);
 }

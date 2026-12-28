@@ -30,4 +30,5 @@ public interface IOrderRepository
 
     // Lève ConcurrencyConflictException si le stock a été modifié entre-temps
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
+    Task<Order?> GetByIdAsync(Guid orderId, CancellationToken cancellationToken = default);
 }

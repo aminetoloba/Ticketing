@@ -9,6 +9,7 @@ using Ticketing.Application.Common.Interfaces;
 using Ticketing.Application.DTOs.Tickets;
 using Ticketing.Domain.Entities;
 using Ticketing.Domain.Enums;
+using System.Linq.Expressions;
 
 namespace Ticketing.Infrastructure.Persistance.Repositories;
 
@@ -21,16 +22,23 @@ public class TicketRepository : ITicketRepository
         _db = db;
     }
 
-    public async Task<IReadOnlyList<TicketDto>> GetByUserAsync(
-        Guid userId, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<TicketDto>> GetByUserAsync(
+        Guid userId, CancellationToken cancellationToken = default) =>
+        QueryAsync(o => o.UserId == userId, cancellationToken);
+
+    public Task<IReadOnlyList<TicketDto>> GetByOrderAsync(
+        Guid orderId, CancellationToken cancellationToken = default) =>
+        QueryAsync(o => o.Id == orderId, cancellationToken);
+
+    // Un billet appartient à la commande qui l'a généré
+    private async Task<IReadOnlyList<TicketDto>> QueryAsync(
+        Expression<Func<Order, bool>> orderFilter, CancellationToken cancellationToken)
     {
-        // Un billet appartient à l'utilisateur de sa commande
         var rows = await (
             from t in _db.Tickets
-            join o in _db.Orders on t.OrderId equals o.Id
+            join o in _db.Orders.Where(orderFilter) on t.OrderId equals o.Id
             join e in _db.Events on t.EventId equals e.Id
             join tt in _db.TicketTypes on t.TicketTypeId equals tt.Id
-            where o.UserId == userId
             orderby e.StartDate, t.CreatedAt, t.Id
             select new
             {
@@ -69,6 +77,12 @@ public class TicketRepository : ITicketRepository
          select t)
         .AsNoTracking()
         .FirstOrDefaultAsync(cancellationToken);
+
+    public Task<Ticket?> GetInOrderAsync(
+        Guid ticketId, Guid orderId, CancellationToken cancellationToken = default) =>
+        _db.Tickets
+        .AsNoTracking()
+        .FirstOrDefaultAsync(t => t.Id == ticketId && t.OrderId == orderId, cancellationToken);
 
     public Task<bool> AnyUsedForEventAsync(Guid eventId, CancellationToken cancellationToken = default) =>
     _db.Tickets.AnyAsync(
