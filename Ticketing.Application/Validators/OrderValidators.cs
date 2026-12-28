@@ -39,3 +39,22 @@ public class PayOrderRequestValidator : AbstractValidator<PayOrderRequest>
         RuleFor(x => x.PaymentMethod).NotEmpty().MaximumLength(100);
     }
 }
+
+public class GuestCreateOrderRequestValidator : AbstractValidator<GuestCreateOrderRequest>
+{
+    public GuestCreateOrderRequestValidator()
+    {
+        // Mêmes règles sur les lignes que pour un utilisateur connecté
+        RuleFor(x => new CreateOrderRequest(x.EventId, x.Lines))
+            .SetValidator(new CreateOrderRequestValidator());
+
+        RuleFor(x => x.Email)
+            .NotEmpty().MaximumLength(256)
+            .EmailAddress().WithMessage("Adresse e-mail invalide.");
+
+        RuleFor(x => x.Phone)
+            .NotEmpty()
+            .Matches(@"^\+?[0-9 ()\-.]{8,20}$")
+            .WithMessage("Numéro de téléphone invalide.");
+    }
+}

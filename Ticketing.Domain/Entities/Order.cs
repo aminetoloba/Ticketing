@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 using Ticketing.Domain.Enums;
 using Ticketing.Domain.Exceptions;
 using Ticketing.Domain.Common;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Ticketing.Domain.Entities;
 
@@ -14,7 +16,12 @@ public class Order : AuditableEntity
     private Order() { }
 
     public Guid Id { get; private set; }
-    public Guid UserId { get; private set; }
+    // Null pour une commande passée sans compte (invité)
+    public Guid? UserId { get; private set; }
+    public string? GuestEmail { get; private set; }
+    public string? GuestPhone { get; private set; }
+    // Secret du lien de suivi : l'invité n'a pas de compte pour s'authentifier
+    public string? GuestToken { get; private set; }
     public Guid EventId { get; private set; }
     public OrderStatus Status { get; private set; }
     public DateTime ExpiresAt { get; private set; }
@@ -33,11 +40,13 @@ public class Order : AuditableEntity
     // Crée une commande « En attente ». Le stock est réservé par l'appelant
     // (via TicketType.Reserve), pas ici.
     public static Order Create(
-        Guid userId,
+        Guid? userId,
         Guid eventId,
         IEnumerable<(TicketType TicketType, int Quantity)> lines,
         DateTime utcNow,
-        TimeSpan reservationDuration)
+        TimeSpan reservationDuration,
+        string? guestEmail = null,
+        string? guestPhone = null)
     {
         var order = new Order
         {
@@ -47,6 +56,17 @@ public class Order : AuditableEntity
             Status = OrderStatus.Pending,
             ExpiresAt = utcNow + reservationDuration
         };
+
+        if (userId is null)
+        {
+            if (string.IsNullOrWhiteSpace(guestEmail) || string.IsNullOrWhiteSpace(guestPhone))
+                throw new DomainException(
+                    "L'e-mail et le téléphone sont obligatoires pour commander sans compte.");
+
+            order.GuestEmail = guestEmail.Trim().ToLowerInvariant();
+            order.GuestPhone = guestPhone.Trim();
+            order.GuestToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+        }
 
         foreach (var (ticketType, quantity) in lines)
         {
@@ -67,6 +87,13 @@ public class Order : AuditableEntity
 
     public bool IsExpired(DateTime utcNow) =>
         Status == OrderStatus.Pending && utcNow >= ExpiresAt;
+
+    // Comparaison à temps constant, pour ne rien révéler sur le jeton
+    public bool MatchesGuestToken(string? token) =>
+        GuestToken is not null
+        && token is not null
+        && CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(GuestToken), Encoding.UTF8.GetBytes(token));
 
     // Paiement réussi : les billets sont générés à cet instant
     public void MarkAsPaid()

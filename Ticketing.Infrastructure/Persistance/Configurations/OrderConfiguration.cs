@@ -21,6 +21,9 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.Status).HasConversion<string>().HasMaxLength(30);
         builder.Property(o => o.TotalAmount).HasPrecision(18, 2);
         builder.Property(o => o.RowVersion).IsRowVersion();
+        builder.Property(o => o.GuestEmail).HasMaxLength(256);
+        builder.Property(o => o.GuestPhone).HasMaxLength(30);
+        builder.Property(o => o.GuestToken).HasMaxLength(64);
 
         // On ne supprime ni un utilisateur ni un événement qui a des commandes
         builder.HasOne<ApplicationUser>()

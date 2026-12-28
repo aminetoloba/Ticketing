@@ -44,6 +44,25 @@ public class PaymentService : IPaymentService
         if (order is null || order.UserId != userId)
             throw new NotFoundException("Commande introuvable.");
 
+        return await PayAsync(order, request, cancellationToken);
+    }
+
+    public async Task<OrderDto> PayGuestOrderAsync(
+    Guid orderId, string token, PayOrderRequest request, CancellationToken cancellationToken = default)
+    {
+        var order = await _orders.GetByIdForPaymentAsync(orderId, cancellationToken);
+
+        // Mauvais jeton : même réponse qu'une commande inexistante
+        if (order is null || !order.MatchesGuestToken(token))
+            throw new NotFoundException("Commande introuvable.");
+
+        return await PayAsync(order, request, cancellationToken);
+    }
+
+    // Logique commune : utilisateur connecté ou invité
+    private async Task<OrderDto> PayAsync(
+        Order order, PayOrderRequest request, CancellationToken cancellationToken)
+    {
         // Double clic sur « Payer » : on renvoie la commande déjà payée, sans repayer
         if (order.Status == OrderStatus.Paid)
             return OrderService.ToDto(order);

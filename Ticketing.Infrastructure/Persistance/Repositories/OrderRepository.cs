@@ -111,4 +111,10 @@ public class OrderRepository : IOrderRepository
                 "Le stock a été modifié par un autre achat. Réessayez.");
         }
     }
+
+    public Task<Order?> GetByIdAsync(Guid orderId, CancellationToken cancellationToken = default) =>
+    _db.Orders
+        .AsNoTracking()
+        .Include(o => o.Items)
+        .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
 }

@@ -37,17 +37,46 @@ public class OrderService : IOrderService
         var userId = _currentUser.UserId
             ?? throw new AuthException("Utilisateur non authentifié.");
 
+        var order = await CreateWithRetryAsync(userId, null, null, request, cancellationToken);
+        return ToDto(order);
+    }
+
+    public async Task<GuestOrderDto> CreateGuestAsync(
+    GuestCreateOrderRequest request, CancellationToken cancellationToken = default)
+    {
+        var order = await CreateWithRetryAsync(
+            null, request.Email, request.Phone,
+            new CreateOrderRequest(request.EventId, request.Lines), cancellationToken);
+
+        return new GuestOrderDto(ToDto(order), order.GuestToken!);
+    }
+
+    public async Task<OrderDto> GetGuestByIdAsync(
+        Guid id, string token, CancellationToken cancellationToken = default)
+    {
+        var order = await _orders.GetByIdAsync(id, cancellationToken);
+
+        // Mauvais jeton : même réponse qu'une commande inexistante
+        if (order is null || !order.MatchesGuestToken(token))
+            throw new NotFoundException("Commande introuvable.");
+
+        return ToDto(order);
+    }
+
+    private async Task<Order> CreateWithRetryAsync(
+        Guid? userId, string? guestEmail, string? guestPhone,
+        CreateOrderRequest request, CancellationToken cancellationToken)
+    {
         for (var attempt = 1; ; attempt++)
         {
             try
             {
-                return await TryCreateAsync(userId, request, cancellationToken);
+                return await TryCreateAsync(userId, guestEmail, guestPhone, request, cancellationToken);
             }
             catch (ConcurrencyConflictException) when (attempt < MaxAttempts)
             {
                 // Un autre achat a pris des places entre notre lecture et notre écriture.
-                // On relit le stock à jour et on recommence : s'il ne reste plus assez
-                // de places, TicketType.Reserve répondra « plus de places ».
+                // On relit le stock à jour et on recommence.
             }
         }
     }
@@ -74,8 +103,9 @@ public class OrderService : IOrderService
         return ToDto(order);
     }
 
-    private async Task<OrderDto> TryCreateAsync(
-        Guid userId, CreateOrderRequest request, CancellationToken cancellationToken)
+    private async Task<Order> TryCreateAsync(
+        Guid? userId, string? guestEmail, string? guestPhone,
+        CreateOrderRequest request, CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
 
@@ -101,14 +131,15 @@ public class OrderService : IOrderService
             lines.Add((ticketType, line.Quantity));
         }
 
-        var order = Order.Create(userId, @event.Id, lines, now, ReservationDuration);
+        var order = Order.Create(
+            userId, @event.Id, lines, now, ReservationDuration, guestEmail, guestPhone);
 
         // Une seule transaction : la commande et le stock sont enregistrés ensemble,
         // ou rien du tout
         await _orders.AddAsync(order, cancellationToken);
         await _orders.SaveChangesAsync(cancellationToken);
 
-        return ToDto(order);
+        return order;
     }
 
     internal static OrderDto ToDto(Order o) => new(
