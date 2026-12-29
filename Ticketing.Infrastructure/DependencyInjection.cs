@@ -14,6 +14,7 @@ using Ticketing.Infrastructure.Persistance.Repositories;
 using Ticketing.Infrastructure.BackgroundJobs;
 using Ticketing.Infrastructure.Payments;
 using Ticketing.Infrastructure.Tickets;
+using Ticketing.Infrastructure.Notifications;
 
 namespace Ticketing.Infrastructure;
 
@@ -30,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<IEventRepository, EventRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IPaymentGateway, FakePaymentGateway>();
+        services.AddScoped<IOrderNotifier, SmtpOrderNotifier>();
         services.AddScoped<ITicketRepository, TicketRepository>();
         services.AddSingleton<IQrCodeGenerator, QrCodeGenerator>();
         services.AddHostedService<OrderExpirationWorker>();

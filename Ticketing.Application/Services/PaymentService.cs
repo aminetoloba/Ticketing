@@ -18,17 +18,20 @@ public class PaymentService : IPaymentService
     private readonly IEventRepository _events;
     private readonly IPaymentGateway _gateway;
     private readonly ICurrentUserService _currentUser;
+    private readonly IOrderNotifier _notifier;
 
     public PaymentService(
         IOrderRepository orders,
         IEventRepository events,
         IPaymentGateway gateway,
-        ICurrentUserService currentUser)
+        ICurrentUserService currentUser,
+        IOrderNotifier notifier)
     {
         _orders = orders;
         _events = events;
         _gateway = gateway;
         _currentUser = currentUser;
+        _notifier = notifier;
     }
 
     public async Task<OrderDto> PayOrderAsync(
@@ -101,6 +104,11 @@ public class PaymentService : IPaymentService
 
             // Un seul enregistrement : paiement, commande et billets, ou rien
             await _orders.SaveChangesAsync(cancellationToken);
+
+            // Invité : on lui envoie le lien de ses billets (sans jamais faire échouer le paiement)
+            if (order.UserId is null)
+                await _notifier.SendGuestTicketsLinkAsync(order, cancellationToken);
+
             return OrderService.ToDto(order);
         }
         catch (ConcurrencyConflictException)

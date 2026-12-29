@@ -63,6 +63,24 @@ public class OrderService : IOrderService
         return ToDto(order);
     }
 
+    public async Task<OrderDto> ClaimGuestOrderAsync(
+    Guid id, string token, CancellationToken cancellationToken = default)
+    {
+        var userId = _currentUser.UserId
+            ?? throw new AuthException("Utilisateur non authentifié.");
+
+        var order = await _orders.GetByIdForPaymentAsync(id, cancellationToken);
+
+        // Mauvais jeton : même réponse qu'une commande inexistante
+        if (order is null || !order.MatchesGuestToken(token))
+            throw new NotFoundException("Commande introuvable.");
+
+        order.ClaimBy(userId);
+        await _orders.SaveChangesAsync(cancellationToken);
+
+        return ToDto(order);
+    }
+
     private async Task<Order> CreateWithRetryAsync(
         Guid? userId, string? guestEmail, string? guestPhone,
         CreateOrderRequest request, CancellationToken cancellationToken)
