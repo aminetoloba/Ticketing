@@ -65,4 +65,11 @@ public class OrdersController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<OrderDto>> GetById(Guid id, CancellationToken cancellationToken) =>
     Ok(await _orders.GetByIdAsync(id, cancellationToken));
+
+    // Rattache à son compte une commande passée sans compte : le jeton du lien en est la preuve
+    [HttpPost("{id:guid}/claim")]
+    [Authorize(Roles = Policies.Buyers)]
+    public async Task<ActionResult<OrderDto>> Claim(
+        Guid id, [FromQuery] string token, CancellationToken cancellationToken) =>
+        Ok(await _orders.ClaimGuestOrderAsync(id, token, cancellationToken));
 }

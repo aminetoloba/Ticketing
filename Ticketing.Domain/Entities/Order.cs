@@ -95,6 +95,16 @@ public class Order : AuditableEntity
         && CryptographicOperations.FixedTimeEquals(
             Encoding.UTF8.GetBytes(GuestToken), Encoding.UTF8.GetBytes(token));
 
+    // Rattache une commande d'invité à un compte : le lien invité ne donne plus accès
+    public void ClaimBy(Guid userId)
+    {
+        if (UserId is not null)
+            throw new DomainException("Cette commande est déjà rattachée à un compte.");
+
+        UserId = userId;
+        GuestToken = null;
+    }
+
     // Paiement réussi : les billets sont générés à cet instant
     public void MarkAsPaid()
     {
