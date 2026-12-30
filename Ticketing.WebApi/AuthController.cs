@@ -4,9 +4,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Ticketing.Application.Common.Interfaces;
 using Ticketing.Application.DTOs.Auth;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Ticketing.WebApi.Controllers;
 
+[EnableRateLimiting("emails")]
 [ApiController]
 [Route("auth")]
 public class AuthController : ControllerBase
@@ -15,17 +17,20 @@ public class AuthController : ControllerBase
     private readonly IValidator<RegisterRequest> _registerValidator;
     private readonly IValidator<LoginRequest> _loginValidator;
     private readonly IValidator<RefreshTokenRequest> _refreshValidator;
+    private readonly IValidator<ResetPasswordRequest> _resetValidator;
 
     public AuthController(
         IAuthService authService,
         IValidator<RegisterRequest> registerValidator,
         IValidator<LoginRequest> loginValidator,
-        IValidator<RefreshTokenRequest> refreshValidator)
+        IValidator<RefreshTokenRequest> refreshValidator,
+        IValidator<ResetPasswordRequest> resetValidator)
     {
         _authService = authService;
         _registerValidator = registerValidator;
         _loginValidator = loginValidator;
         _refreshValidator = refreshValidator;
+        _resetValidator = resetValidator;
     }
 
     [HttpPost("register")]
@@ -50,6 +55,23 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> ResendConfirmation(ResendConfirmationRequest request, CancellationToken cancellationToken)
     {
         await _authService.ResendConfirmationAsync(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request, CancellationToken cancellationToken)
+    {
+        await _authService.ForgotPasswordAsync(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken cancellationToken)
+    {
+        await _resetValidator.ValidateAndThrowAsync(request, cancellationToken);
+        await _authService.ResetPasswordAsync(request, cancellationToken);
         return NoContent();
     }
 

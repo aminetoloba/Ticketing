@@ -18,22 +18,33 @@ public class SmtpAccountNotifier(
     IOptions<FrontendSettings> frontend,
     ILogger<SmtpAccountNotifier> logger) : IAccountNotifier
 {
-    public async Task SendEmailConfirmationAsync(
-        Guid userId, string address, string token, CancellationToken cancellationToken = default)
+    public Task SendEmailConfirmationAsync(
+    Guid userId, string address, string token, CancellationToken cancellationToken = default) =>
+    SendAsync(userId, address, "Confirmez votre adresse e-mail",
+        $"Bienvenue ! Confirmez votre adresse en ouvrant ce lien :\n{BuildLink("confirm-email", userId, token)}",
+        cancellationToken);
+
+    public Task SendPasswordResetAsync(
+        Guid userId, string address, string token, CancellationToken cancellationToken = default) =>
+        SendAsync(userId, address, "Réinitialisez votre mot de passe",
+            $"Choisissez un nouveau mot de passe en ouvrant ce lien :\n{BuildLink("reset-password", userId, token)}\n\n" +
+            "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.",
+            cancellationToken);
+
+    private string BuildLink(string path, Guid userId, string token) =>
+        $"{frontend.Value.BaseUrl.TrimEnd('/')}/{path}?userId={userId}&token={Uri.EscapeDataString(token)}";
+
+    private async Task SendAsync(
+        Guid userId, string address, string subject, string text, CancellationToken cancellationToken)
     {
         var settings = email.Value;
-        var link = $"{frontend.Value.BaseUrl.TrimEnd('/')}/confirm-email"
-                 + $"?userId={userId}&token={Uri.EscapeDataString(token)}";
         try
         {
             var message = new MimeMessage();
             message.From.Add(new MailboxAddress(settings.FromName, settings.FromAddress));
             message.To.Add(MailboxAddress.Parse(address));
-            message.Subject = "Confirmez votre adresse e-mail";
-            message.Body = new TextPart("plain")
-            {
-                Text = $"Bienvenue ! Confirmez votre adresse en ouvrant ce lien :\n{link}"
-            };
+            message.Subject = subject;
+            message.Body = new TextPart("plain") { Text = text };
 
             using var client = new SmtpClient { Timeout = 10_000 };
             await client.ConnectAsync(settings.Host, settings.Port,
@@ -46,7 +57,7 @@ public class SmtpAccountNotifier(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Envoi de la confirmation impossible pour {UserId}", userId);
+            logger.LogError(ex, "Envoi de l'e-mail « {Subject} » impossible pour {UserId}", subject, userId);
         }
     }
 }

@@ -159,6 +159,41 @@ public class AuthService : IAuthService
             await SendConfirmationAsync(user, cancellationToken);
     }
 
+    public async Task ForgotPasswordAsync(
+        ForgotPasswordRequest request, CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByEmailAsync(request.Email?.Trim() ?? "");
+
+        if (user is null) return;
+
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        await _notifier.SendPasswordResetAsync(user.Id, user.Email!, token, cancellationToken);
+    }
+
+    public async Task ResetPasswordAsync(
+        ResetPasswordRequest request, CancellationToken cancellationToken = default)
+    {
+        const string invalidLink = "Lien invalide ou expiré.";
+
+        var user = await _userManager.FindByIdAsync(request.UserId.ToString())
+            ?? throw new AuthException(invalidLink, isUnauthorized: false);
+
+        var result = await _userManager.ResetPasswordAsync(user, request.Token, request.NewPassword);
+        if (!result.Succeeded)
+            throw new AuthException(invalidLink, isUnauthorized: false);
+
+        // Le lien reçu prouve que l'adresse lui appartient
+        user.EmailConfirmed = true;
+        await _userManager.UpdateAsync(user);
+
+        // Débloque un compte verrouillé après trop d'essais
+        await _userManager.SetLockoutEndDateAsync(user, null);
+        await _userManager.ResetAccessFailedCountAsync(user);
+
+        // Ferme les sessions ouvertes avec l'ancien mot de passe
+        await RevokeAllForUserAsync(user.Id, DateTime.UtcNow, cancellationToken);
+    }
+
     private async Task SendConfirmationAsync(ApplicationUser user, CancellationToken cancellationToken)
     {
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
