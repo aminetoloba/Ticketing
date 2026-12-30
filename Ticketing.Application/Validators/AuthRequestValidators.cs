@@ -17,12 +17,7 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequest>
 
         RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256);
 
-        RuleFor(x => x.Password)
-            .NotEmpty()
-            .MinimumLength(8).WithMessage("Le mot de passe doit contenir au moins 8 caractères.")
-            .Matches("[A-Z]").WithMessage("Le mot de passe doit contenir une majuscule.")
-            .Matches("[a-z]").WithMessage("Le mot de passe doit contenir une minuscule.")
-            .Matches("[0-9]").WithMessage("Le mot de passe doit contenir un chiffre.");
+        RuleFor(x => x.Password).StrongPassword();
 
         // À l'inscription : uniquement User
         RuleFor(x => x.Role)
@@ -45,5 +40,25 @@ public class RefreshTokenRequestValidator : AbstractValidator<RefreshTokenReques
     public RefreshTokenRequestValidator()
     {
         RuleFor(x => x.RefreshToken).NotEmpty();
+    }
+}
+
+internal static class PasswordRules
+{
+    public static IRuleBuilderOptions<T, string> StrongPassword<T>(this IRuleBuilder<T, string> rule) =>
+        rule.NotEmpty()
+            .MinimumLength(8).WithMessage("Le mot de passe doit contenir au moins 8 caractères.")
+            .Matches("[A-Z]").WithMessage("Le mot de passe doit contenir une majuscule.")
+            .Matches("[a-z]").WithMessage("Le mot de passe doit contenir une minuscule.")
+            .Matches("[0-9]").WithMessage("Le mot de passe doit contenir un chiffre.");
+}
+
+public class ResetPasswordRequestValidator : AbstractValidator<ResetPasswordRequest>
+{
+    public ResetPasswordRequestValidator()
+    {
+        RuleFor(x => x.UserId).NotEmpty();
+        RuleFor(x => x.Token).NotEmpty();
+        RuleFor(x => x.NewPassword).StrongPassword();
     }
 }

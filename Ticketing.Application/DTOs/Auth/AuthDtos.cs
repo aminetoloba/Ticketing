@@ -28,3 +28,5 @@ public record AuthResponse(
 
 public record ConfirmEmailRequest(Guid UserId, string Token);
 public record ResendConfirmationRequest(string Email);
+public record ForgotPasswordRequest(string Email);
+public record ResetPasswordRequest(Guid UserId, string Token, string NewPassword);
