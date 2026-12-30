@@ -53,8 +53,10 @@ public static class DependencyInjection
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             })
             .AddRoles<IdentityRole<Guid>>()
-            .AddEntityFrameworkStores<AppDbContext>();
+            .AddEntityFrameworkStores<AppDbContext>()
+            .AddDefaultTokenProviders();
 
+        services.AddScoped<IAccountNotifier, SmtpAccountNotifier>();
         services.AddDbContext<AppDbContext>((serviceProvider, options) =>
             options
                 .UseNpgsql(connectionString)
