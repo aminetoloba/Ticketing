@@ -24,4 +24,7 @@
     <Folder Include="BackgroundJobs\" />
   </ItemGroup>
 
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
 </Project>

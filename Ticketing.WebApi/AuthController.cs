@@ -30,11 +30,27 @@ public class AuthController : ControllerBase
 
     [HttpPost("register")]
     [AllowAnonymous]
-    public async Task<ActionResult<AuthResponse>> Register(
-        RegisterRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Register(RegisterRequest request, CancellationToken cancellationToken)
     {
         await _registerValidator.ValidateAndThrowAsync(request, cancellationToken);
-        return Ok(await _authService.RegisterAsync(request, cancellationToken));
+        await _authService.RegisterAsync(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("confirm-email")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ConfirmEmail(ConfirmEmailRequest request, CancellationToken cancellationToken)
+    {
+        await _authService.ConfirmEmailAsync(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("resend-confirmation")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ResendConfirmation(ResendConfirmationRequest request, CancellationToken cancellationToken)
+    {
+        await _authService.ResendConfirmationAsync(request, cancellationToken);
+        return NoContent();
     }
 
     [HttpPost("login")]

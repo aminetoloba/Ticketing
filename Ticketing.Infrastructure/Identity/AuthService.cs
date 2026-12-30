@@ -18,18 +18,21 @@ public class AuthService : IAuthService
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _db;
     private readonly ITokenService _tokenService;
+    private readonly IAccountNotifier _notifier;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
         AppDbContext db,
-        ITokenService tokenService)
+        ITokenService tokenService,
+        IAccountNotifier notifier)
     {
         _userManager = userManager;
         _db = db;
         _tokenService = tokenService;
+        _notifier = notifier;
     }
 
-    public async Task<AuthResponse> RegisterAsync(
+    public async Task RegisterAsync(
         RegisterRequest request, CancellationToken cancellationToken = default)
     {
         // Double sécurité : le validateur filtre déjà, mais le service ne doit pas
@@ -62,7 +65,7 @@ public class AuthService : IAuthService
             throw new AuthException(string.Join(" ", roleAdded.Errors.Select(e => e.Description)), isUnauthorized: false);
         }
 
-        return await IssueTokensAsync(user, cancellationToken);
+        await SendConfirmationAsync(user, cancellationToken);
     }
 
     public async Task<AuthResponse> LoginAsync(
@@ -86,6 +89,10 @@ public class AuthService : IAuthService
         }
 
         await _userManager.ResetAccessFailedCountAsync(user);
+
+        if (!user.EmailConfirmed)
+            throw new AuthException("Confirmez votre adresse e-mail avant de vous connecter.");
+
         return await IssueTokensAsync(user, cancellationToken);
     }
 
@@ -132,6 +139,30 @@ public class AuthService : IAuthService
 
         stored.Revoke(DateTime.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task ConfirmEmailAsync(
+        ConfirmEmailRequest request, CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByIdAsync(request.UserId.ToString());
+
+        if (user is null || !(await _userManager.ConfirmEmailAsync(user, request.Token)).Succeeded)
+            throw new AuthException("Lien invalide ou expiré.", isUnauthorized: false);
+    }
+
+    public async Task ResendConfirmationAsync(
+        ResendConfirmationRequest request, CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByEmailAsync(request.Email?.Trim() ?? "");
+
+        if (user is not null && !user.EmailConfirmed)
+            await SendConfirmationAsync(user, cancellationToken);
+    }
+
+    private async Task SendConfirmationAsync(ApplicationUser user, CancellationToken cancellationToken)
+    {
+        var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+        await _notifier.SendEmailConfirmationAsync(user.Id, user.Email!, token, cancellationToken);
     }
 
     private async Task<AuthResponse> IssueTokensAsync(

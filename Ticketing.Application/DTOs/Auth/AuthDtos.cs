@@ -25,3 +25,6 @@ public record AuthResponse(
     string Email,
     string FullName,
     string Role);
+
+public record ConfirmEmailRequest(Guid UserId, string Token);
+public record ResendConfirmationRequest(string Email);
