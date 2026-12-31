@@ -71,7 +71,7 @@ public class PaymentService : IPaymentService
             return OrderService.ToDto(order);
 
         if (order.Status != OrderStatus.Pending)
-            throw new DomainException($"Impossible de payer une commande au statut « {order.Status} ».");
+            throw new DomainException($"Impossible de payer une commande au statut « {order.Status.ToLabel()} ».");
 
         if (order.IsExpired(DateTime.UtcNow))
             throw new DomainException("La réservation a expiré. Recommencez votre commande.");

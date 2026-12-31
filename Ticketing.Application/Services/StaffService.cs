@@ -34,7 +34,7 @@ public class StaffService : IStaffService
 
         if (@event.Status is EventStatus.Cancelled or EventStatus.Completed)
             throw new DomainException(
-                $"Impossible d'affecter du staff à un événement au statut « {@event.Status} ».");
+                $"Impossible d'affecter du staff à un événement au statut « {@event.Status.ToLabel()} ».");
 
         // Même message pour « email inconnu » et « compte non Staff » :
         // on ne révèle pas quels comptes existent

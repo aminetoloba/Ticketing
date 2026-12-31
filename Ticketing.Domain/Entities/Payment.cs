@@ -52,7 +52,7 @@ public class Payment : AuditableEntity
     {
         if (Status != PaymentStatus.Succeeded)
             throw new DomainException(
-                $"Impossible de rembourser un paiement au statut « {Status} ».");
+                $"Impossible de rembourser un paiement au statut « {Status.ToLabel()} ».");
 
         Status = PaymentStatus.Refunded;
     }
@@ -61,6 +61,6 @@ public class Payment : AuditableEntity
     {
         if (Status != PaymentStatus.Pending)
             throw new DomainException(
-                $"Impossible de {action} un paiement au statut « {Status} ».");
+                $"Impossible de {action} un paiement au statut « {Status.ToLabel()} ».");
     }
 }
