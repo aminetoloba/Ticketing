@@ -109,7 +109,7 @@ public class Order : AuditableEntity
     public void MarkAsPaid()
     {
         if (Status != OrderStatus.Pending)
-            throw new DomainException($"Impossible de payer une commande au statut « {Status} ».");
+            throw new DomainException($"Impossible de payer une commande au statut « {Status.ToLabel()} ».");
 
         Status = OrderStatus.Paid;
 
@@ -122,7 +122,7 @@ public class Order : AuditableEntity
     public void Expire()
     {
         if (Status != OrderStatus.Pending)
-            throw new DomainException($"Impossible d'expirer une commande au statut « {Status} ».");
+            throw new DomainException($"Impossible d'expirer une commande au statut « {Status.ToLabel()} ».");
 
         Status = OrderStatus.Expired;
     }
@@ -131,7 +131,7 @@ public class Order : AuditableEntity
     public void Cancel()
     {
         if (Status is not (OrderStatus.Pending or OrderStatus.Paid))
-            throw new DomainException($"Impossible d'annuler une commande au statut « {Status} ».");
+            throw new DomainException($"Impossible d'annuler une commande au statut « {Status.ToLabel()} ».");
 
         Status = OrderStatus.Cancelled;
 

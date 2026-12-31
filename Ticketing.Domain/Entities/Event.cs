@@ -142,7 +142,7 @@ public class Event : AuditableEntity
     {
         if (Status is EventStatus.Cancelled or EventStatus.Completed)
             throw new DomainException(
-                $"Impossible d'ajouter un billet à un événement au statut « {Status} ».");
+                $"Impossible d'ajouter un billet à un événement au statut « {Status.ToLabel()} ».");
 
         var ticketType = TicketType.Create(Id, name, price, totalQuantity);
         _ticketTypes.Add(ticketType);
@@ -153,7 +153,7 @@ public class Event : AuditableEntity
     {
         if (Status is not (EventStatus.Published or EventStatus.Postponed))
             throw new DomainException(
-                $"Le contrôle des billets est fermé pour un événement au statut « {Status} ».");
+                $"Le contrôle des billets est fermé pour un événement au statut « {Status.ToLabel()} ».");
 
         if (utcNow < StartDate - CheckInOpensBefore)
             throw new DomainException("Le contrôle n'est pas encore ouvert pour cet événement.");
@@ -177,6 +177,6 @@ public class Event : AuditableEntity
     {
         if (!allowed.Contains(Status))
             throw new DomainException(
-                $"Impossible de {action} un événement au statut « {Status} ».");
+                $"Impossible de {action} un événement au statut « {Status.ToLabel()} ».");
     }
 }

@@ -81,7 +81,7 @@ public class TicketService : ITicketService
     private byte[] GenerateQr(Ticket ticket)
     {
         if (ticket.Status != TicketStatus.Valid)
-            throw new DomainException($"Ce billet n'est plus valide (statut « {ticket.Status} »).");
+            throw new DomainException($"Ce billet n'est plus valide (statut « {ticket.Status.ToLabel()} »).");
 
         return _qrCodes.GeneratePng(ticket.Code);
     }

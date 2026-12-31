@@ -47,7 +47,7 @@ public class RefundService : IRefundService
 
         if (order.Status != OrderStatus.Paid)
             throw new DomainException(
-                $"Seule une commande payée peut être remboursée (statut « {order.Status} »).");
+                $"Seule une commande payée peut être remboursée (statut « {order.Status.ToLabel()} »).");
 
         var @event = await _events.GetByIdAsync(order.EventId, cancellationToken)
             ?? throw new NotFoundException("Événement introuvable.");
